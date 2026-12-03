@@ -1,200 +1,274 @@
 
 # Face Recognition-Based Examination Verification System
 
-A Python-based examination verification system that uses face recognition to identify students, verify their eligibility for a selected course, and record their examination sign-in and sign-out times.
+A Python-based desktop application designed to automate student identity verification and examination attendance management using facial recognition.
 
-## Overview
+The system combines computer vision, database management and Arduino hardware integration to provide a platform for registering students, managing course eligibility, verifying students during examinations and recording attendance.
 
-The system is designed to simplify student verification during examinations by combining facial recognition with a database-driven course eligibility system.
-
-Instead of manually checking student identities against course eligibility lists, an examination officer selects a course, and students verify their identities through a webcam.
-
-The system checks whether the recognised student is eligible for the selected course before recording their examination entry or exit.
+The application features a graphical user interface (GUI) developed with Tkinter.
 
 ## Features
 
-- **Face Detection:** Detects faces using OpenCV's Haar Cascade Classifier.
-- **Face Recognition:** Uses the Local Binary Patterns Histograms (LBPH) algorithm to recognise registered students.
-- **Student Face Capture:** Captures and stores multiple face images for each student.
-- **Model Training:** Trains an LBPH face recognition model using the collected face images.
-- **Course Eligibility Verification:** Checks whether a recognised student is eligible to sit for a selected course.
-- **Examination Session Management:** Creates examination sessions using the selected course and examination date.
-- **Sign-In Recording:** Records the time a verified student enters an examination.
-- **Sign-Out Recording:** Updates the student's existing attendance record with their departure time.
-- **Database Management:** Stores student information, course eligibility, examination sessions and attendance records using SQLite.
+### 1. Student Registration
+- Register students with their personal and academic information.
+- Capture facial images using a webcam.
+- Store captured facial images in individual student folders.
 
-## Technologies Used
+### 2. Facial Recognition
+- Uses OpenCV's Local Binary Patterns Histograms (LBPH) algorithm.
+- Detects and recognizes registered students.
+- Automatically retrains the recognition model after successful face registration.
+- Maintains a label map connecting numerical recognition labels to student IDs.
+
+### 3. Course Eligibility Management
+- Assign students to courses they are eligible to take.
+- Check student eligibility before examination verification.
+- Manage existing course eligibility records.
+
+### 4. Examination Management
+- Create examination sessions for specific courses and dates.
+- Verify student identities during examinations.
+- Restrict attendance verification to eligible students.
+
+### 5. Attendance Management
+- Record student sign-in and sign-out times.
+- Associate attendance records with examination sessions.
+- View and manage examination attendance records.
+
+### 6. Arduino Hardware Integration
+- Communicates with an Arduino board through serial communication.
+- Supports hardware feedback during the examination verification process.
+- Integrates external components such as LEDs for verification feedback.
+
+### 7. Graphical User Interface
+- Desktop interface developed with Tkinter.
+- Central application dashboard.
+- Separate interfaces for student registration, examination verification, eligibility management and attendance records.
+- Consistent dark-green user interface design.
+
+### 8. Local Data Storage
+- Uses SQLite for database management.
+- Automatically creates the application's database and storage directories.
+- Stores facial datasets and trained recognition models locally.
+
+---
+
+## Technology Stack
 
 | Technology | Purpose |
 |---|---|
-| Python | Core programming language |
+| Python | Core application development |
+| Tkinter | Graphical user interface |
 | OpenCV | Face detection and recognition |
-| LBPH | Face recognition algorithm |
+| LBPH | Facial recognition algorithm |
 | NumPy | Numerical operations and label mapping |
 | SQLite | Database management |
-| Haar Cascade | Face detection |
-| Winsound | Audio feedback on Windows |
+| PySerial | Arduino serial communication |
+| Arduino | Hardware integration and feedback |
 
-## System Architecture
+---
 
-The project is organised into separate modules, each responsible for a specific task.
+## Project Structure
 
 ```text
-Face_Recognition/
+Face-Recognition-Eligibility-System/
 │
 ├── database/
-│   └── create_database.py
-│   └── insert_data.py
-│   └── exam_database.db
-│
-├── dataset/
-│   └── Student face images
-│
-├── models/
-│   ├── trainer.yml
-│   └── Label_map.npy
 │
 ├── src/
-│   ├── capture_faces.py
-│   ├── train_model.py
-│   ├── compare.py
+│   ├── __init__.py
+│   ├── arduino_control.py
+│   ├── capture_face.py
 │   ├── check_eligibility.py
-│   └── record_attendance.py
+│   ├── compare.py
+│   ├── paths.py
+│   ├── record_attendance.py
+│   ├── school_data.py
+│   └── train_model.py
 │
+├── attendance_gui.py
+├── dashboard.py
+├── eligibility_gui.py
+├── exam_gui.py
 ├── main.py
+├── register_gui.py
+│
+├── .gitignore
 ├── README.md
 └── requirements.txt
 ```
 
-### Module Description
+### File and Folder Descriptions
 
-| File | Responsibility |
+| File/Folder | Description |
 |---|---|
-| `create_database.py` | Creates the database. |
-| `insert_data.py` | Inserts data in the database (The file contains mock data). |
-| `capture_faces.py` | Captures and stores student face images. |
-| `train_model.py` | Trains the LBPH recognition model. |
-| `compare.py` | Captures faces and compares them against the trained model. |
-| `check_eligibility.py` | Retrieves eligible students and verifies course eligibility. |
-| `record_attendance.py` | Records examination sign-in and sign-out timestamps. |
-| `main.py` | Coordinates the examination verification workflow. |
+| `database/` | Contains database-related scripts and resources. |
+| `src/` | Contains the core application logic and supporting modules. |
+| `arduino_control.py` | Handles communication with the Arduino board. |
+| `capture_face.py` | Captures and stores student facial images. |
+| `check_eligibility.py` | Checks whether students are eligible for specific courses. |
+| `compare.py` | Handles facial recognition and comparison. |
+| `paths.py` | Defines application storage paths. |
+| `record_attendance.py` | Handles examination attendance recording. |
+| `school_data.py` | Handles school-related data used by the application. |
+| `train_model.py` | Trains and saves the LBPH facial recognition model. |
+| `attendance_gui.py` | Provides the attendance records interface. |
+| `dashboard.py` | Contains the dashboard interface. |
+| `eligibility_gui.py` | Provides the course eligibility management interface. |
+| `exam_gui.py` | Provides the examination verification interface. |
+| `main.py` | Application entry point. |
+| `register_gui.py` | Provides the student registration interface. |
+| `requirements.txt` | Lists the Python dependencies. |
+| `.gitignore` | Specifies files and directories excluded from Git tracking. |
 
-## How It Works
+---
 
-1. The examination officer enters the course code.
-2. The system retrieves the students eligible for that course.
-3. An examination session is created and the examination date is recorded.
-4. The officer selects either Sign In or Sign Out.
-5. The student presents their face to the webcam.
-6. The system compares the captured face against the trained recognition model.
-7. The recognised student's eligibility for the selected course is checked.
-8. If eligible, the system records the sign-in time or updates the existing record with the sign-out time.
-9. The officer can end the examination session.
+## System Workflow
 
-## Database Design
+The system follows these major processes:
 
-The system uses SQLite to manage its records.
+1. **Student Registration:** The administrator enters the student's details into the application.
+2. **Facial Image Capture:** The system captures facial images using a webcam.
+3. **Model Training:** The system automatically retrains the LBPH recognition model using the available registered student datasets.
+4. **Course Eligibility:** Students are assigned to the courses they are eligible to take.
+5. **Examination Session:** An examination session is created for a selected course.
+6. **Student Verification:** The system uses facial recognition to identify students.
+7. **Eligibility Check:** The system checks whether the identified student is eligible for the examination.
+8. **Attendance Recording:** Verified and eligible students have their attendance recorded.
+9. **Attendance Review:** Administrators can view the recorded examination attendance.
 
-The main database tables include:
-
-- **Eligible_Students:** Stores registered student information.
-- **Course_Eligibility:** Stores the relationship between students and the courses they are eligible to take.
-- **Exam_Sessions:** Stores examination session details, including course code, examination date, start time and end time.
-- **Attendance:** Stores each student's examination sign-in and sign-out timestamps.
-
-Each student has one attendance record per examination session. Signing out updates the existing record rather than creating another one.
+---
 
 ## Installation and Setup
 
 ### Prerequisites
 
-Before installing the project, ensure you have:
+Before installing the application, ensure you have:
 
-- Python 3 installed.
-- A webcam.
-- Windows operating system (required for the current Winsound implementation).
+- Python 3.10 or later (Python 3.12 recommended).
+- Git installed.
+- A working webcam.
+- An Arduino board and compatible USB connection for hardware integration.
 
-### 1. Clone the repository
-
-```bash
-git clone https://github.com/Alao-Muizah/Face-Recognition-Eligibility-system.git Face_Recognition
-```
-
-### 2. Navigate into the project directory
+### 1. Clone the Repository
 
 ```bash
-cd Face_Recognition
+git clone <YOUR_REPOSITORY_URL>
 ```
 
-### 3. Install dependencies
+Navigate into the project directory:
+
+```bash
+cd Face-Recognition-Eligibility-System
+```
+
+### 2. Create a Virtual Environment
+
+```bash
+python -m venv venv
+```
+
+Activate the virtual environment on Windows:
+
+```bash
+venv\Scripts\activate
+```
+
+### 3. Install Dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
-### 4. Set up the database
+The project uses `opencv-contrib-python` because the LBPH face recognizer is included in OpenCV's contrib modules.
 
-Before running the system:
+### 4. Connect the Arduino
 
-- Run the  `create_database.py` to create the database
-- Run `insert_data.py` to insert mock data (you can also change the contents accordingly )
+For hardware integration:
 
-### 5. Capture student face images
+- Connect the Arduino board to the computer using a USB cable.
+- Upload the corresponding Arduino sketch to the board.
+- Configure the correct serial port and baud rate in the Arduino control module.
 
-Run the face capture script:
+The serial port configuration may need to be adjusted depending on the computer.
 
-```bash
-python src/capture_faces.py
-```
+### 5. Run the Application
 
-During image capture, slightly vary your head position and facial orientation to collect 25 different face images.
-
-This helps the model learn variations in the student's appearance.
-
-**Note:** Face image collection is required before model training. Repeat the process for each student who needs to be registered.
-
-### 6. Train the recognition model
-
-After capturing the required student images, train the LBPH recognition model:
-
-```bash
-python src/train_model.py
-```
-
-This generates the trained model and label mapping required for face recognition.
-
-### 7. Run the examination verification system
+From the project root directory, execute:
 
 ```bash
 python main.py
 ```
 
-## Requirements
+The application dashboard should open, providing access to the available modules.
 
-The project requires:
+---
 
-- Python 3
-- OpenCV with contrib modules (`opencv-contrib-python`)
-- NumPy
-- SQLite (included with Python)
-- A webcam
-- Windows operating system for the current Winsound implementation
+## Application Data Storage
 
-## Limitations
+The application stores its generated data in the user's local Windows AppData directory.
 
-- Recognition accuracy depends on the quality and variation of the training images.
-- Lighting conditions and face positioning can affect recognition performance.
-- The current system uses a configurable LBPH confidence-distance threshold.
-- The current implementation uses a webcam for face capture and verification.
-- Face recognition may produce incorrect or uncertain results, so manual verification may be required.
-- The system is currently a prototype and requires further testing before deployment in actual examination environments.
+```text
+%LOCALAPPDATA%\ExamAttendance\
+```
+
+The directory is automatically created when required.
+
+Its structure is:
+
+```text
+ExamAttendance/
+│
+├── exam_database.db
+│
+├── dataset/
+│   └── <student_id>/
+│       ├── face_1.jpg
+│       ├── face_2.jpg
+│       └── ...
+│
+└── models/
+    ├── trainer.yml
+    └── Label_map.npy
+```
+
+### Description
+
+- **exam_database.db:** Stores student information, course eligibility, examination sessions and attendance records.
+- **dataset/:** Stores captured facial images for registered students.
+- **trainer.yml:** Contains the trained LBPH face recognition model.
+- **Label_map.npy:** Stores the mapping between numerical recognition labels and student IDs.
+
+These files are generated locally and are not included in the GitHub repository.
+
+---
+
+## Dependencies
+
+The main external Python packages used include:
+
+```text
+opencv-contrib-python
+numpy
+pyserial
+Pillow
+```
+
+Install them using:
+
+```bash
+pip install -r requirements.txt
+```
+
+Python standard-library modules such as `sqlite3`, `tkinter`, `os`, `sys` and `pathlib` do not require separate installation.
+
+---
 
 ## Future Improvements
 
-- Develop a graphical user interface for examination officers.
 - Improve recognition performance under different lighting conditions.
-- Introduce additional verification mechanisms.
+- Introduce additional student identity verification mechanisms.
 - Generate downloadable examination attendance reports.
-- Improve database management and student registration workflows.
-
+- Improve administrative access control.
+- Extend hardware integration capabilities.
 
