@@ -1,6 +1,9 @@
 import sqlite3
+from pathlib import Path 
 
-connection = sqlite3.connect("database\\exam_database.db")
+from src.paths import DATABASE_PATH
+
+connection = sqlite3.connect(DATABASE_PATH)
 cursor = connection.cursor()
 
 
@@ -8,16 +11,16 @@ def get_eligible_students(course_code):
 
     cursor.execute("""
         SELECT
-            Eligible_Students.student_id,
-            Eligible_Students.full_name,
-            Eligible_Students.matric_number,
-            Eligible_Students.department,
+            Students.student_id,
+            Students.full_name,
+            Students.matric_number,
+            Students.department,
             Course_Eligibility.course_code
 
-        FROM Eligible_Students
+        FROM Students
 
         JOIN Course_Eligibility
-        ON Eligible_Students.student_id =
+        ON Students.student_id =
            Course_Eligibility.student_id
 
         WHERE Course_Eligibility.course_code = ?

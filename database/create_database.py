@@ -1,17 +1,21 @@
 import sqlite3
+from pathlib import Path
 
-connection = sqlite3.connect('database\\exam_database.db')
+connection = sqlite3.connect("exam_database.db")
 cursor = connection.cursor()
 
-# To Enable foreign key relationships 
+# Enable foreign key relationships 
 connection.execute("PRAGMA foreign_keys = ON")
+
 # Eligibled students 
 cursor.execute("""
-               CREATE TABLE IF NOT EXISTS Eligible_Students(
+               CREATE TABLE IF NOT EXISTS Students(
                    student_id TEXT PRIMARY KEY,
                    full_name TEXT NOT NULL, 
                    matric_number TEXT UNIQUE NOT NULL, 
+                   gender TEXT NOT NULL,
                    department TEXT NOT NULL,
+                   level TEXT NOT NULL,
                    face_image_path TEXT)""")
 
 # Course eligibilty table 
@@ -20,10 +24,9 @@ cursor.execute("""
                student_id TEXT NOT NULL,
                course_code TEXT NOT NULL, 
                PRIMARY KEY (student_id, course_code),
-               FOREIGN KEY (student_id) REFERENCES Eligible_Students(student_id))""")
+               FOREIGN KEY (student_id) REFERENCES Students(student_id))""")
 
 # Exam sessions 
-
 cursor.execute("""
                CREATE TABLE IF NOT EXISTS Exam_Sessions (
                    session_id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -47,13 +50,10 @@ cursor.execute("""
                REFERENCES Exam_Sessions(session_id),
                
                FOREIGN KEY (student_id)
-               REFERENCES Eligible_Students(student_id))""")
-
+               REFERENCES Students(student_id))""")
 
 
 connection.commit()
 connection.close()
 
 print("Database and tables created succesfully")
-
-

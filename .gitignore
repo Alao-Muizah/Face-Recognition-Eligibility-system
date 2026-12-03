@@ -1,0 +1,52 @@
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Local databases
+*.db
+*.sqlite
+*.sqlite3
+
+# Face recognition datasets and captured images
+dataset/
+datasets/
+face_*.jpg
+*.jpeg
+
+# Trained models
+models/
+trainer.yml
+Label_map.npy
+*.yml
+
+# Application-generated data
+ExamAttendance/
+
+# IDE settings
+.vscode/
+.idea/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Build and distribution
+build/
+dist/
+*.spec
+
+# Logs
+*.log

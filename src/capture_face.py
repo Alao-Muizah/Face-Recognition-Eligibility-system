@@ -1,21 +1,33 @@
-
 import cv2 as cv
 import os
+import sys
 import sqlite3
 import time
 
-connection = sqlite3.connect("database\\exam_database.db")
-cursor = connection.cursor()
+from paths import DATABASE_PATH, DATASET_DIR, MODEL_DIR
 
-# Getting student ID
-student_id = input("Enter student ID: ")
+# Getting student ID from command-line argument
+if len(sys.argv) < 2:
+    print("Error: Student ID not provided.")
+    sys.exit(2)
+
+student_id = sys.argv[1]
 
 # Folder to save captured faces
-folder = f"dataset/{student_id}"
-os.makedirs(folder, exist_ok=True)
+folder = DATASET_DIR / student_id 
+folder.mkdir(parents=True, exist_ok=True)
+
+# Database connection
+connection = sqlite3.connect(DATABASE_PATH)
+cursor = connection.cursor()
 
 # Loading webcam
 camera = cv.VideoCapture(0)
+
+if not camera.isOpened():
+    print("Could not access webcam.")
+    connection.close()
+    sys.exit(1)
 
 # Loading face detection model
 face_cascade = cv.CascadeClassifier(
@@ -29,126 +41,119 @@ print("Position your face in front of the camera")
 print("Press 'S' once to capture 25 images")
 print("Press 'Q' to quit")
 
+try:
+    while True:
 
-while True:
+        success, frame = camera.read()
 
-    success, frame = camera.read()
+        if not success:
+            print("Could not access webcam")
+            break
 
-    if not success:
-        print("Could not access webcam")
-        break
+        # Convert frame to grayscale
+        gray_frame = cv.cvtColor(frame, cv.COLOR_BGR2GRAY)
 
-    # Convert frame to grayscale
-    gray_frame = cv.cvtColor(frame, cv.COLOR_BGR2GRAY)
-
-    # Detect faces
-    faces = face_cascade.detectMultiScale(
-        gray_frame,
-        scaleFactor=1.1,
-        minNeighbors=5,
-        minSize=(100, 100)
-    )
-
-    # To Draw rectangle around the detected face
-    for x, y, w, h in faces:
-
-        cv.rectangle(
-            frame,
-            (x, y),
-            (x + w, y + h),
-            (0, 255, 0),
-            2
+        # Detect faces
+        faces = face_cascade.detectMultiScale(
+            gray_frame,
+            scaleFactor=1.1,
+            minNeighbors=5,
+            minSize=(100, 100)
         )
 
-    cv.imshow("Face Recognition", frame)
-
-    key = cv.waitKey(1) & 0xFF
-
-    if key == ord('s'):
-
-        if len(faces) != 1:
-            print("Please ensure exactly one face is visible.")
-            continue
-
-        print("\nStarting automatic face capture...")
-
-        saved_images = 0
-
-        while saved_images < TARGET_IMAGES:
-
-            success, frame = camera.read()
-
-            if not success:
-                print("Could not capture frame.")
-                break
-
-            gray_frame = cv.cvtColor(
+        # Draw rectangle around detected face
+        for x, y, w, h in faces:
+            cv.rectangle(
                 frame,
-                cv.COLOR_BGR2GRAY
+                (x, y),
+                (x + w, y + h),
+                (0, 255, 0),
+                2
             )
 
-            faces = face_cascade.detectMultiScale(
-                gray_frame,
-                scaleFactor=1.1,
-                minNeighbors=5,
-                minSize=(100, 100)
-            )
+        cv.imshow("Face Recognition", frame)
 
-            # Capture only when exactly one face is detected
-            if len(faces) == 1:
+        key = cv.waitKey(1) & 0xFF
 
-                x, y, w, h = faces[0]
+        if key == ord('s'):
 
-                face = gray_frame[y:y+h, x:x+w]
+            if len(faces) != 1:
+                print("Please ensure exactly one face is visible.")
+                continue
 
-                saved_images += 1
+            print("\nStarting automatic face capture...")
 
-                image_path = os.path.join(
-                    folder,
-                    f"face_{saved_images}.jpg"
+            saved_images = 0
+
+            while saved_images < TARGET_IMAGES:
+
+                success, frame = camera.read()
+
+                if not success:
+                    print("Could not capture frame.")
+                    break
+
+                gray_frame = cv.cvtColor(
+                    frame,
+                    cv.COLOR_BGR2GRAY
                 )
 
-                cv.imwrite(image_path, face)
-
-                print(
-                    f"Captured image {saved_images}/{TARGET_IMAGES}"
+                faces = face_cascade.detectMultiScale(
+                    gray_frame,
+                    scaleFactor=1.1,
+                    minNeighbors=5,
+                    minSize=(100, 100)
                 )
 
-                # Short interval between captures
-                time.sleep(0.4)
+                if len(faces) == 1:
 
-            else:
-                print("Face not detected clearly. Adjust your position.")
+                    x, y, w, h = faces[0]
 
-        if saved_images > 0:
+                    face = gray_frame[y:y+h, x:x+w]
 
-            # Update student database
-            cursor.execute("""
-                UPDATE Eligible_Students
-                SET face_image_path = ?
-                WHERE student_id = ?
-            """, (folder, student_id))
+                    saved_images += 1
 
-            connection.commit()
+                    image_path = folder / f"face_{saved_images}.jpg"
 
-            if cursor.rowcount == 1:
-                print("\nStudent face registration successful!")
-                print(f"Total images captured: {saved_images}")
+                    cv.imwrite(str(image_path), face)
 
-            else:
-                print("Student ID not found in database.")
+                    print(
+                        f"Captured image {saved_images}/{TARGET_IMAGES}"
+                    )
 
-        if saved_images < TARGET_IMAGES:
-            print("Capture incomplete. You can press S to try again.")
+                    time.sleep(0.4)
 
-    elif key == ord('q'):
+                else:
+                    print("Face not detected clearly. Adjust your position.")
 
-        print("Closing camera...")
-        break
+            if saved_images > 0:
+
+                cursor.execute("""
+                    UPDATE Students
+                    SET face_image_path = ?
+                    WHERE student_id = ?
+                """, (str(folder), student_id))
+
+                connection.commit()
+
+                if cursor.rowcount == 1:
+                    print("\nStudent face registration successful!")
+                    print(f"Total images captured: {saved_images}")
+                else:
+                    print("Student ID not found in database.")
+
+            if saved_images < TARGET_IMAGES:
+                print("Capture incomplete. You can press S to try again.")
+
+        elif key == ord('q'):
+            print("Closing camera...")
+            break
+
+finally:
+    camera.release()
+    cv.destroyAllWindows()
+    cursor.close()
+    connection.close()
 
 
-camera.release()
-cv.destroyAllWindows()
 
-cursor.close()
-connection.close()
