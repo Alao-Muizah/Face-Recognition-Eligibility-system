@@ -1,4 +1,3 @@
-
 import subprocess
 import sys
 import tkinter as tk
@@ -11,10 +10,8 @@ from src.school_data import  DEPARTMENT_DURATIONS, get_levels
 from pathlib import Path 
 
 BASE_DIR = Path(__file__).resolve().parent 
-CAPTURE_SCRIPT = BASE_DIR / "src" / "capture_face.py"
-TRAIN_SCRIPT = BASE_DIR / "src" / "train_model.py"
 
-
+# Capture and Train scripts
 def open_registration(parent):
     reg_win = tk.Toplevel(parent)
     reg_win.title("Register New Student")
@@ -143,55 +140,62 @@ def open_registration(parent):
         if not success:
             messagebox.showerror("Registration Error", msg)
             return
-
-        # Capture 25 face frames and train the model
+        
+        
+        
         try:
             messagebox.showinfo(
                 "Face Capture",
-                "Camera will open to capture student face."
+                "Camera will open to capture 25 face images."
             )
 
+            # Step 1: Capture face images
             result = subprocess.run(
-                [sys.executable, str(CAPTURE_SCRIPT), s_id],
+                [
+                    sys.executable,
+                    "-m",
+                    "src.capture_face",
+                    s_id
+                ],
                 capture_output=True,
-                text= True,
-                cwd=BASE_DIR
+                text=True,
+                cwd=str(BASE_DIR)
             )
-            
-            print("Return code:", result.returncode)
-            print("Output:", result.stdout)
-            print("Error:", result.stderr)
 
-            if result.returncode == 0:
-                messagebox.showinfo(
-                    "Success",
-                    "Face capture process completed."
-                )
-            else:
+            print("CAPTURE RETURN CODE:", result.returncode)
+            print("CAPTURE OUTPUT:", result.stdout)
+            print("CAPTURE ERROR:", result.stderr)
+
+            # Stop if capture was unsuccessful
+            if result.returncode != 0:
                 messagebox.showerror(
                     "Capture Failed",
                     result.stderr or result.stdout
                 )
-            
+                return
 
-            subprocess.run(
-                [sys.executable, str(TRAIN_SCRIPT), s_id],
-                capture_output= True,
-                text= True,
-                cwd= BASE_DIR
-            )
+            # Step 2: Train the recognition model
+            from src.train_model import train_model
 
+            if not train_model():
+                messagebox.showerror(
+                    "Training Failed",
+                    "Face capture succeeded, but model training failed."
+                )
+                return
+
+            # Step 3: Confirm registration
             messagebox.showinfo(
                 "Complete",
-                "Student registered and model trained!"
+                "Student registered and face recognition model trained successfully!"
             )
 
             reg_win.destroy()
 
         except Exception as e:
             messagebox.showerror(
-                "Capture Error",
-                f"Face capture failed: {e}"
+                "Registration Error",
+                str(e)
             )
 
     tk.Button(
@@ -203,5 +207,3 @@ def open_registration(parent):
         width=25,
         pady=6
     ).pack(pady=20)
-
-

@@ -5,7 +5,7 @@ from datetime import datetime
 import sqlite3
 from pathlib import Path 
 
-from src.paths import DATABASE_PATH, MODEL_PATH
+from src.paths import DATABASE_PATH, MODEL_PATH, MODEL_DIR
 
 connection = sqlite3.connect(DATABASE_PATH)
 cursor = connection.cursor()
@@ -20,10 +20,15 @@ def not_eligible_sound():
  
 # Load trained LBPH model
 recognizer = cv.face.LBPHFaceRecognizer_create()
-recognizer.read(str(MODEL_PATH))
-# Load student label mapping 
-label_map = np.load(str(MODEL_PATH), allow_pickle=True).item()
 
+# Load the OpenCV model
+recognizer.read(str(MODEL_DIR / "trainer.yml"))
+
+# Load the label mapping
+label_map = np.load(
+    str(MODEL_DIR / "Label_map.npy"),
+    allow_pickle=True
+).item()
 # load face detection classifier
 face_detector = cv.CascadeClassifier(cv.data.haarcascades + "haarcascade_frontalface_default.xml")
 
