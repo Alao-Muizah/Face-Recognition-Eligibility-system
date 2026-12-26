@@ -1,42 +1,68 @@
-import cv2 as cv 
-import numpy as np 
-import winsound 
-from datetime import datetime
-import sqlite3
-from pathlib import Path 
 
-from src.paths import DATABASE_PATH, MODEL_PATH, MODEL_DIR
+import cv2 as cv
+import numpy as np
+import winsound
 
-connection = sqlite3.connect(DATABASE_PATH)
-cursor = connection.cursor()
+from src.paths import MODEL_DIR
 
 
-# winsound.Beep(Requency in Hertz, duration in milliseconds) 
+# Sound functions
 def eligible_sound():
-  winsound.Beep(1000, 1000) 
+    winsound.Beep(1000, 1000)
+
 
 def not_eligible_sound():
     winsound.Beep(400, 1000)
- 
-# Load trained LBPH model
-recognizer = cv.face.LBPHFaceRecognizer_create()
 
-# Load the OpenCV model
-recognizer.read(str(MODEL_DIR / "trainer.yml"))
 
-# Load the label mapping
-label_map = np.load(
-    str(MODEL_DIR / "Label_map.npy"),
-    allow_pickle=True
-).item()
-# load face detection classifier
-face_detector = cv.CascadeClassifier(cv.data.haarcascades + "haarcascade_frontalface_default.xml")
+# Face detection classifier
+face_detector = cv.CascadeClassifier(
+    cv.data.haarcascades + "haarcascade_frontalface_default.xml"
+)
 
-# open the laptop webcam
+
+# Model variables
+recognizer = None
+label_map = None
+
+
+def load_model():
+    """
+    Load the trained model only when face comparison is needed.
+    """
+
+    global recognizer, label_map
+
+    if recognizer is not None and label_map is not None:
+        return True
+
+    model_file = MODEL_DIR / "trainer.yml"
+    label_file = MODEL_DIR / "Label_map.npy"
+
+    # Check whether training has been completed
+    if not model_file.exists() or not label_file.exists():
+        return False
+
+    # Create and load the LBPH recognizer
+    recognizer = cv.face.LBPHFaceRecognizer_create()
+    recognizer.read(str(model_file))
+
+    # Load label mapping
+    label_map = np.load(
+        str(label_file),
+        allow_pickle=True
+    ).item()
+
+    return True
+
 
 def compare_face(frame):
 
     if frame is None:
+        return None, None
+
+    # Load model when comparison is first requested
+    if not load_model():
         return None, None
 
     # Convert frame to grayscale
@@ -75,27 +101,4 @@ def compare_face(frame):
         return student_id, confidence
 
     return "Unknown", confidence
-    # print(f"Predicted label: {label}")
-    # print(f"Confidence distance: {confidence:.2f}")
-    # print(f"Student id: {student_id}")
 
-    # Release webcam resources
-    camera.release()
-    cv.destroyAllWindows()
-
-    # Fetching students info 
-    
-    THRESHOLD = 50
-
-    if confidence is None:
-        return None, None
-
-    if confidence < THRESHOLD:
-        return student_id, confidence
-
-    return "Unknown", confidence
-
-    
-    
-    
-    

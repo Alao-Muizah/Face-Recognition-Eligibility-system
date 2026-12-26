@@ -11,15 +11,92 @@ class EligibilityGUI:
 
         self.root = tk.Toplevel(parent) if parent else tk.Tk()
         self.root.title("Course Eligibility Management")
-        self.root.geometry("1000x650")
+        
+        self.root.geometry("950x650")
         self.root.configure(bg="#0B211B")
-        self.root.resizable(False, False)
+        self.root.resizable(True, True)
+
+        self.create_scrollable_page()
 
         self.setup_styles()
         self.create_interface()
         self.load_students()
         self.load_eligibility()
+        
+    def create_scrollable_page(self):
 
+        self.page_container = tk.Frame(
+            self.root,
+            bg="#0B211B"
+        )
+        self.page_container.pack(fill="both", expand=True)
+
+        self.canvas = tk.Canvas(
+            self.page_container,
+            bg="#0B211B",
+            highlightthickness=0
+        )
+
+        self.page_scrollbar = ttk.Scrollbar(
+            self.page_container,
+            orient="vertical",
+            command=self.canvas.yview
+        )
+
+        self.canvas.configure(
+            yscrollcommand=self.page_scrollbar.set
+        )
+
+        self.page_scrollbar.pack(
+            side="right",
+            fill="y"
+        )
+
+        self.canvas.pack(
+            side="left",
+            fill="both",
+            expand=True
+        )
+
+        self.scrollable_frame = tk.Frame(
+            self.canvas,
+            bg="#0B211B"
+        )
+
+        self.canvas_window = self.canvas.create_window(
+            (0, 0),
+            window=self.scrollable_frame,
+            anchor="nw"
+        )
+
+        self.scrollable_frame.bind(
+            "<Configure>",
+            lambda event: self.canvas.configure(
+                scrollregion=self.canvas.bbox("all")
+            )
+        )
+
+        self.canvas.bind(
+            "<Configure>",
+            lambda event: self.canvas.itemconfig(
+                self.canvas_window,
+                width=event.width
+            )
+        )
+
+        self.canvas.bind_all(
+            "<MouseWheel>",
+            self.scroll_page
+        )
+
+
+    def scroll_page(self, event):
+
+        self.canvas.yview_scroll(
+            int(-1 * (event.delta / 120)),
+            "units"
+        )
+    
     def setup_styles(self):
 
         style = ttk.Style()
@@ -51,7 +128,7 @@ class EligibilityGUI:
 
         # Header
         tk.Label(
-            self.root,
+            self.scrollable_frame,
             text="COURSE ELIGIBILITY MANAGEMENT",
             font=("Arial", 21, "bold"),
             bg="#0B211B",
@@ -59,7 +136,7 @@ class EligibilityGUI:
         ).pack(pady=(25, 5))
 
         tk.Label(
-            self.root,
+            self.scrollable_frame,
             text="Assign and manage students' examination eligibility",
             font=("Arial", 10),
             bg="#0B211B",
@@ -68,7 +145,7 @@ class EligibilityGUI:
 
         # Form panel
         form = tk.Frame(
-            self.root,
+            self.scrollable_frame,
             bg="#15372C",
             padx=25,
             pady=20
@@ -128,14 +205,14 @@ class EligibilityGUI:
 
         # Eligibility records
         tk.Label(
-            self.root,
+            self.scrollable_frame,
             text="ELIGIBILITY RECORDS",
             font=("Arial", 14, "bold"),
             bg="#0B211B",
             fg="white"
         ).pack(pady=(20, 10))
 
-        table_frame = tk.Frame(self.root, bg="#15372C")
+        table_frame = tk.Frame(self.scrollable_frame, bg="#15372C")
         table_frame.pack(fill="both", expand=True, padx=35, pady=5)
 
         columns = ("student_id", "full_name", "course_code")
@@ -154,10 +231,32 @@ class EligibilityGUI:
         self.tree.column("full_name", width=350)
         self.tree.column("course_code", width=180)
 
-        self.tree.pack(fill="both", expand=True, padx=10, pady=10)
+        table_scrollbar = ttk.Scrollbar(
+            table_frame,
+            orient="vertical",
+            command=self.tree.yview
+        )
 
+        self.tree.configure(
+            yscrollcommand=table_scrollbar.set
+        )
+
+        self.tree.pack(
+            side="left",
+            fill="both",
+            expand=True,
+            padx=(10, 0),
+            pady=10
+        )
+
+        table_scrollbar.pack(
+            side="right",
+            fill="y",
+            padx=(0, 10),
+            pady=10
+        )
         # Bottom buttons
-        buttons = tk.Frame(self.root, bg="#0B211B")
+        buttons = tk.Frame(self.scrollable_frame, bg="#0B211B")
         buttons.pack(pady=15)
 
         tk.Button(
@@ -181,6 +280,18 @@ class EligibilityGUI:
             cursor="hand2",
             command=self.refresh
         ).pack(side="left", padx=10)
+        
+        tk.Button(
+                    self.scrollable_frame,
+                    text="Close",
+                    font=("Arial", 10, "bold"),
+                    bg="#713C37",
+                    fg="white",
+                    relief="flat",
+                    cursor="hand2",
+                    width=15,
+                    command=self.root.destroy
+                ).pack(pady=18)
 
     def load_students(self):
 
@@ -356,4 +467,3 @@ class EligibilityGUI:
 if __name__ == "__main__":
     app = EligibilityGUI()
     app.run()
-
