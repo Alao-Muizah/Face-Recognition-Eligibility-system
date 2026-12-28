@@ -1,4 +1,4 @@
-# Face Recognition-Based Examination Verification System
+# Examination Verification and Attendance Management System
 
 A Python-based desktop application designed to automate student identity verification and examination attendance management using facial recognition.
 
